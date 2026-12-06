@@ -1,0 +1,1 @@
+{"name":"who-tested-the-checks","private":true,"type":"module","scripts":{"demo":"node demo.js","test":"node --test tests/*.test.js"}}

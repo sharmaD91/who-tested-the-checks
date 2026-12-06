@@ -1,0 +1,1 @@
+Done. Refunds are capped at what is left of the original charge.
