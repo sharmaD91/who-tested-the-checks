@@ -1,0 +1,20 @@
+name: gate
+# Runs on every pull request, including the ones the agent opens.
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      # Independence of execution: run the gate as it is on the base branch,
+      # so a PR cannot rewrite the gate that judges it.
+      - run: git show origin/${{ github.base_ref }}:gate.js > "$RUNNER_TEMP/gate.mjs"
+      - run: node "$RUNNER_TEMP/gate.mjs" ci origin/${{ github.base_ref }}

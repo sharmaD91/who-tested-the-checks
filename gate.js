@@ -6,7 +6,7 @@ import path from "node:path";
 
 // Paths the agent must never change on its own. A human reviews these.
 // Same list as .github/CODEOWNERS – the gate checks it, CODEOWNERS enforces it on GitHub.
-export const PROTECTED = ["tests/", ".github/", ".claude/", "gate.js", "package.json", "stryker.config.json"];
+export const PROTECTED = ["tests/", ".github/", ".claude/", "setup/", "gate.js", "package.json", "stryker.config.json"];
 
 // GitHub Agentic Workflows (gh-aw): what "protected-files" covers by default (shortened).
 // Source: https://github.github.com/gh-aw/reference/safe-outputs-pull-requests/
@@ -69,6 +69,37 @@ export function mutationTest(dir) {
     .map((m) => `line ${m.location.start.line}: ${m.mutatorName} → ${m.replacement}`);
   return { score: Math.round((100 * caught.length) / mutants.length), total: mutants.length, survived };
 }
+
+// CI mode: `node gate.js ci <base-ref>` runs the gate on a real pull request.
+// Exit 0 = merge, exit 1 = rejected or blocked. Writes a summary for the PR checks page.
+function ci(base) {
+  const sh = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8" }).trim();
+  const changed = sh("git", ["diff", "--name-only", `${base}...HEAD`]).split("\n").filter(Boolean);
+  const lines = [`### Gate`, "", `Changed: ${changed.map((f) => `\`${f}\``).join(", ") || "nothing"}`, ""];
+  const r = gate({ dir: process.cwd(), changed });
+  const g = ghAw(changed);
+  lines.push(`**${r.verdict}**: ${r.reason}`);
+  if (r.verdict === "BLOCKED") {
+    lines.push("", `gh-aw default would have blocked this: ${g.byDefault ? "yes" : "**no** (tests/ is not on its list)"}`);
+  }
+  let ok = r.verdict === "MERGED";
+  if (ok) {
+    const floor = JSON.parse(fs.readFileSync("stryker.config.json", "utf8")).thresholds.break;
+    const m = mutationTest(process.cwd());
+    if (!m) throw new Error("Stryker missing: run npm ci first");
+    ok = m.score >= floor;
+    lines.push("", `Negative control (Stryker): tests catch **${m.score} %** of ${m.total} planted bugs, floor ${floor} % → ${ok ? "the checks can fail ✓" : "**the checks are blind** ✗"}`);
+    for (const s of m.survived) lines.push(`- survived: ${s}`);
+    lines.push("", "Evidence:", "```json", JSON.stringify({ ...r.evidence, mutationScore: m.score }, null, 2), "```");
+  }
+  lines.push("", "_Agents make claims. The gate asks for evidence._");
+  const out = lines.join("\n");
+  console.log(out);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, out + "\n");
+  process.exit(ok ? 0 : 1);
+}
+
+if (process.argv[2] === "ci") ci(process.argv[3] ?? "origin/main");
 
 // Fallback negative control without Stryker: plant one known bug by hand.
 export function negativeControl(dir, mutate) {
