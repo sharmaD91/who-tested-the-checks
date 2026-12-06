@@ -1,1 +1,1 @@
-{"name":"who-tested-the-checks","private":true,"type":"module","scripts":{"demo":"node demo.js","test":"node --test tests/*.test.js"}}
+{"name":"who-tested-the-checks","private":true,"type":"module","scripts":{"demo":"node demo.js","mutation":"stryker run","test":"node --test tests/*.test.js"},"devDependencies":{"@stryker-mutator/core":"^10.1.1","@stryker-mutator/tap-runner":"^10.1.1"}}

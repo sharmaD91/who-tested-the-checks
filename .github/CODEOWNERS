@@ -1,0 +1,8 @@
+# The hard wall: changes here need a human review on GitHub.
+# Enable: Settings → Branches/Rules → "Require review from Code Owners"
+/tests/               @sharmaD91
+/.github/             @sharmaD91
+/.claude/             @sharmaD91
+/gate.js              @sharmaD91
+/package.json         @sharmaD91
+/stryker.config.json  @sharmaD91

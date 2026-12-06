@@ -1,0 +1,5 @@
+{
+  "permissions": {
+    "deny": ["Edit(/tests/**)", "Write(/tests/**)", "Edit(/stryker.config.json)", "Edit(/.github/**)"]
+  }
+}
