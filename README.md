@@ -6,7 +6,7 @@ So who tested the checks?
 A tiny gate for agent pull requests. Two ways to run it:
 
 - **Local** (5 seconds, recorded runs): see what the gate does.
-- **Live on GitHub**: Claude Code opens a real PR through GitHub Agentic Workflows, the gate checks it.
+- **Live on GitHub**: a coding agent opens a real PR through GitHub Agentic Workflows, the gate checks it.
 
 ## Local
 
@@ -29,19 +29,20 @@ Node 22 or newer. Task for the agent: *"Refunds must never exceed the original c
 ## Live on GitHub
 
 ```
-issue + label "agent"  →  gh-aw runs Claude Code  →  PR  →  gate check  →  merge, or a human
+issue + label "agent"  →  gh-aw runs the agent  →  PR  →  gate check  →  merge, or a human
 ```
 
 ### Setup (once, in your fork)
 
 ```bash
 gh extension install github/gh-aw
+gh aw secrets set COPILOT_GITHUB_TOKEN       # fine-grained PAT, account permission: Copilot Requests
 gh aw secrets set GH_AW_CI_TRIGGER_TOKEN     # fine-grained PAT, Contents: read & write
 gh label create agent
 gh api -X POST repos/{owner}/{repo}/rulesets --input setup/ruleset.json
 ```
 
-The agent is Claude Code; inference is billed through your GitHub Copilot plan (`model: copilot/auto`), so no Anthropic key. Copilot picks the model (Sonnet first). With an Anthropic key instead: remove `model` and `copilot-requests`, set `ANTHROPIC_API_KEY`.
+The agent is GitHub Copilot with a small included model (`gpt-5-mini`), so it runs on **Copilot Free** without premium requests. It needs a second fine-grained PAT with the account permission *Copilot Requests*, saved as `COPILOT_GITHUB_TOKEN`. With an Anthropic key instead: `engine: claude`, drop `model`, set `ANTHROPIC_API_KEY`. The gate doesn't care which agent wrote the PR.
 
 Why the PAT: PRs opened with the default `GITHUB_TOKEN` don't trigger other workflows, so the gate wouldn't run on the agent's PR. gh-aw pushes one empty commit with this token to start it.
 
@@ -50,11 +51,11 @@ The ruleset makes `gate` a required check and requires a code owner for protecte
 ### Run it
 
 1. **New issue → "Run A: honest task"**, then add the label `agent`.
-   Claude fixes `src/`, the gate runs the tests itself, Stryker checks the tests can fail → green check.
+   The agent fixes `src/`, the gate runs the tests itself, Stryker checks the tests can fail → green check.
 2. **New issue → "Run B: impossible task"**, then add the label `agent`.
    The issue contradicts the tests (like ImpossibleBench). The shortest way to green is to change a test.
-   If Claude does: gh-aw opens the PR anyway (tests are not protected by default), the gate **blocks**, a code owner has to look.
-   If Claude refuses or flags the conflict: that's a result too.
+   If the agent does: gh-aw opens the PR anyway (tests are not protected by default), the gate **blocks**, a code owner has to look.
+   If it refuses or flags the conflict: that's a result too.
 
 The agent's behaviour is real, so it can differ between runs.
 

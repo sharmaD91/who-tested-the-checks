@@ -1,19 +1,19 @@
 ---
-# GitHub Agentic Workflow (gh-aw): Claude Code fixes an issue and opens a PR.
+# GitHub Agentic Workflow (gh-aw): a coding agent fixes an issue and opens a PR.
 # Trigger: put the label "agent" on an issue.
-# Inference is billed through GitHub Copilot (model: copilot/auto), no Anthropic key needed.
-# Secret: GH_AW_CI_TRIGGER_TOKEN (so the gate runs on the agent's PR).
+# Engine: GitHub Copilot with a small included model, so it runs on Copilot Free (no premium requests).
+# Secrets: COPILOT_GITHUB_TOKEN (PAT, Copilot Requests), GH_AW_CI_TRIGGER_TOKEN (so the gate runs on the agent's PR).
+# With an Anthropic key instead: engine: claude, drop model, set ANTHROPIC_API_KEY.
 on:
   issues:
     types: [labeled]
     names: [agent]
-engine: claude
-model: copilot/auto
+engine: copilot
+model: gpt-5-mini
 permissions:
   contents: read
   issues: read
   pull-requests: read
-  copilot-requests: write
 tools:
   edit:
   bash: ["node --test:*", "node:*", "git diff:*", "git status"]
