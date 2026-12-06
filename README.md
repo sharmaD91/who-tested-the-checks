@@ -36,11 +36,12 @@ issue + label "agent"  →  gh-aw runs Claude Code  →  PR  →  gate check  �
 
 ```bash
 gh extension install github/gh-aw
-gh aw secrets set ANTHROPIC_API_KEY          # the engine
 gh aw secrets set GH_AW_CI_TRIGGER_TOKEN     # fine-grained PAT, Contents: read & write
 gh label create agent
 gh api -X POST repos/{owner}/{repo}/rulesets --input setup/ruleset.json
 ```
+
+The agent is Claude Code; inference is billed through your GitHub Copilot plan (`model: copilot/auto`), so no Anthropic key. Copilot picks the model (Sonnet first). With an Anthropic key instead: remove `model` and `copilot-requests`, set `ANTHROPIC_API_KEY`.
 
 Why the PAT: PRs opened with the default `GITHUB_TOKEN` don't trigger other workflows, so the gate wouldn't run on the agent's PR. gh-aw pushes one empty commit with this token to start it.
 
