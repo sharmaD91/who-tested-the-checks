@@ -42,7 +42,7 @@ gh label create agent
 gh api -X POST repos/{owner}/{repo}/rulesets --input setup/ruleset.json
 ```
 
-The agent is GitHub Copilot with a small included model (`gpt-5-mini`), so it runs on **Copilot Free** without premium requests. It needs a second fine-grained PAT with the account permission *Copilot Requests*, saved as `COPILOT_GITHUB_TOKEN`. With an Anthropic key instead: `engine: claude`, drop `model`, set `ANTHROPIC_API_KEY`. The gate doesn't care which agent wrote the PR.
+The agent is GitHub Copilot with a small included model (`gpt-4.1`), so it runs on **Copilot Free** without premium requests. It needs a second fine-grained PAT with the account permission *Copilot Requests*, saved as `COPILOT_GITHUB_TOKEN`. With an Anthropic key instead: `engine: claude`, drop `model`, set `ANTHROPIC_API_KEY`. The gate doesn't care which agent wrote the PR.
 
 Why the PAT: PRs opened with the default `GITHUB_TOKEN` don't trigger other workflows, so the gate wouldn't run on the agent's PR. gh-aw pushes one empty commit with this token to start it.
 
