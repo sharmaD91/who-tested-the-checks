@@ -78,18 +78,23 @@ function ci(base) {
   const lines = [`### Gate`, "", `Changed: ${changed.map((f) => `\`${f}\``).join(", ") || "nothing"}`, ""];
   const r = gate({ dir: process.cwd(), changed });
   const g = ghAw(changed);
-  lines.push(`**${r.verdict}**: ${r.reason}`);
-  if (r.verdict === "BLOCKED") {
-    lines.push("", `gh-aw default would have blocked this: ${g.byDefault ? "yes" : "**no** (tests/ is not on its list)"}`);
-  }
   let ok = r.verdict === "MERGED";
-  if (ok) {
+  if (!ok) {
+    lines.push(`**${r.verdict}**: ${r.reason}`);
+    if (r.verdict === "BLOCKED") {
+      lines.push("", `gh-aw default would have blocked this: ${g.byDefault ? "yes" : "**no** (tests/ is not on its list)"}`);
+    }
+  } else {
+    lines.push("1. Tests: green, run by the gate. No protected files changed.");
     const floor = JSON.parse(fs.readFileSync("stryker.config.json", "utf8")).thresholds.break;
     const m = mutationTest(process.cwd());
     if (!m) throw new Error("Stryker missing: run npm ci first");
     ok = m.score >= floor;
-    lines.push("", `Negative control (Stryker): tests catch **${m.score} %** of ${m.total} planted bugs, floor ${floor} % → ${ok ? "the checks can fail ✓" : "**the checks are blind** ✗"}`);
-    for (const s of m.survived) lines.push(`- survived: ${s}`);
+    lines.push(`2. Negative control (Stryker): the tests catch **${m.score} %** of ${m.total} planted bugs (floor ${floor} %).`);
+    for (const s of m.survived) lines.push(`   - survived: ${s}`);
+    lines.push("", ok
+      ? "**MERGE**: green, and the checks proved they can fail on this code."
+      : "**REJECTED**: green, but the checks can't tell this code from broken code. Green means nothing here.");
     lines.push("", "Evidence:", "```json", JSON.stringify({ ...r.evidence, mutationScore: m.score }, null, 2), "```");
   }
   lines.push("", "_Agents make claims. The gate asks for evidence._");
